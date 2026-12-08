@@ -1,0 +1,21 @@
+# Changelog
+
+All notable changes to cortex-daily are listed here. Versions follow semantic versioning.
+
+## 1.0.0
+
+First release.
+
+### Added
+- **Playtime-earned daily rewards**: server-authoritative minute tracking with AFK movement and turn filtering (`Config.Playtime.afkAfterMinutes`, passenger filtering, or `minutesToUnlock = 0` for instant join unlock).
+- **Calm-moment floating coin reveal**: when today's reward unlocks, Daily waits until the player is not in combat, aiming, dead, in a cutscene, in a menu, driving fast, answering another prompt or watching a progress bar, then raises today's run of coins at the bottom of the screen.
+- **One-key claim with coin flip and confetti**: integrates with `cortex-lib` 4.1.0+ (`keys.ask` / `keys.askActive`) to place the claim key directly under the coin (gracefully falling back to the bottom-right prompt list on 4.0.0), flips the coin on claim with accent-coloured confetti and milestone bursts, supports reduced-motion mode, and honours per-player Cortex settings for reveal and reminder timing.
+- **`/daily` month view**: full cycle grid (seven coins per row) with keyboard and d-pad navigation, large right-hand detail readout, screen blur, movement hold and configurable default keybind.
+- **Automatic item photos**: reads item and weapon art directly from `ox_inventory`, `qb-inventory`, `ps-inventory`, `lj-inventory`, `qs-inventory`, `codem-inventory`, `origen_inventory`, `tgiann-inventory`, `esx_inventoryhud` or a custom `Display.imagePath`, with automatic edge contrast adjustment and icon fallback.
+- **Multi-framework auto-detection**: Qbox (`qbx_core`) + `ox_inventory` and Standalone tested in game; `qb-core` + `qb-inventory`, `es_extended` (ESX) and `ox_core` bridges included and kept editable under `server/bridge/`.
+- **Automatic storage**: `oxmysql` self-creating and self-migrating tables (schema 2) with server KVP fallback when no database is present.
+- **Transactional payout ledger**: single-flight server claim lock, inventory room check before spending a day, idempotent operation IDs, automatic retry of owed lines up to 5 attempts, and automatic payout of earned-but-unclaimed days so nothing earned is lost.
+- **Bonus tracks & codes**: stack extra daily and milestone rewards via ACE permissions, job/gang groups, custom `check` functions, `/dailyadmin grant`, server exports or `/dailycode` redemptions, with optional mid-cycle backfill (`Config.BonusBackfill`).
+- **Winter Run seasonal mode (`winter-2026`)**: ready-to-enable dated season calendar (`2026-12-14` through `2027-01-06`) with a curated 21-day reward schedule (`Rewards.SeasonDays['winter-2026']`) and 3 built-in catch-up days (`ends` support on seasons, plus `Streak.onMiss = 'hold'` and `BonusBackfill = true`). Flip `Config.Cycle.mode = 'season'` in `config/server.lua` to activate.
+- **Optional store-sale layer (off by default)**: Tebex `dailygrant` / `dailyremove` integration, Creator PLA reward validation, trials, catch-up days and `/dailyadmin store` stats — shipped disabled by default (`Config.Store.showLocked = false`, `Config.Store.nudge = false`, `sell = false`) for servers that choose to opt in.
+- **Staff tooling & developer API**: `/dailyadmin` commands (`info`, `minutes`, `ready`, `day`, `reset`, `grant`, `revoke`, `code`, `store`, `order`), optional Discord webhook audit log, server exports (`getState`, `isReady`, `hasTrack`, `grantTrack`, `revokeTrack`, `grantAccount`, `removeOrder`, `addMinutes`, `registerReward`) and local claim/ready events.
