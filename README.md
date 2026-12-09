@@ -347,11 +347,33 @@ Measured on Qbox test server (`b3258`, 1 player, 500-frame native client profile
 
 ## More from Cortex
 
-| Paid Scripts & Kits | Free Scripts |
-| --- | --- |
-| **[Cortex All-Access](https://gsdmods.com/scripts?utm_source=github&utm_medium=referral&utm_campaign=cortex-daily-launch)** — Every paid Cortex script and every new release | **[Cortex Library](https://github.com/IEver3st/cortex-lib)** — Required shared UI, prompts & notifications |
-| **[Cortex LEO Kit](https://gsdmods.com/scripts?utm_source=github&utm_medium=referral&utm_campaign=cortex-daily-launch)** — PolCam, MDT, Radar, Grappler, Arges, SceneKit & more | **[Cortex Echo](https://github.com/IEver3st/cortex-echo)** — Visual sound marks for deaf & hard-of-hearing players |
-| **[Cortex Board Kit](https://gsdmods.com/scripts?utm_source=github&utm_medium=referral&utm_campaign=cortex-daily-launch)** — Caseboard + Live Whiteboards | **[Cortex Gunsmith](https://github.com/IEver3st/cortex-gunsmith)** — 3D weapon attachments & gold finishes |
-| **[Cortex Fireworks](https://gsdmods.com/scripts/cortex-fireworks?utm_source=github&utm_medium=referral&utm_campaign=cortex-daily-launch)** — Synced Pyro Show Director, Sparklers & NYE Finale | **[Cortex Thrusters](https://github.com/IEver3st/cortex-thrusters)** — Wall-drive, hover & flip vehicles |
+Cortex Daily is free and stays free.
 
-Browse the full catalog at [gsdmods.com/scripts](https://gsdmods.com/scripts?utm_source=github&utm_medium=referral&utm_campaign=cortex-daily-launch) · Join our [Discord](https://discord.gg/gsdmods).
+> **Setting up your city for December & New Year's?** Pair free **Cortex Daily** (Winter Run) with our December drops on [**gsdmods.com/scripts**](https://gsdmods.com/scripts?utm_source=github&utm_medium=social&utm_campaign=cortex-daily&utm_content=holiday-hook) — **Cortex Weather** (1-click Holiday Winter snow & 32 spatial zones) and **Cortex Fireworks** (synced NYE countdown & 150-shell Show Director) — or unlock every paid script with [**Cortex All-Access**](https://gsdmods.com/scripts/cortex-all-access?utm_source=github&utm_medium=social&utm_campaign=cortex-daily&utm_content=holiday-all-access).
+
+### Standout Paid Scripts
+
+| Script | What it adds |
+| --- | --- |
+| [**Cortex PolCam**](https://gsdmods.com/scripts/cortex-polcam?utm_source=github&utm_medium=social&utm_campaign=cortex-daily&utm_content=polcam) | Helicopter FLIR camera with vehicle/ped tracking, thermal/NVG & synced searchlight |
+| [**Cortex MDT**](https://gsdmods.com/scripts/cortex-mdt?utm_source=github&utm_medium=social&utm_campaign=cortex-daily&utm_content=mdt) | Full police CAD/MDT with live PolCam/CCTV feeds (pairs natively with free `ALPR` & `Dispatch`) |
+| [**Cortex Arges**](https://gsdmods.com/scripts/cortex-arges?utm_source=github&utm_medium=social&utm_campaign=cortex-daily&utm_content=arges) | Remote articulated patrol roof spotlights with look-to-aim, car tracking & QR remote |
+| [**Cortex Caseboard**](https://gsdmods.com/scripts/cortex-caseboard?utm_source=github&utm_medium=social&utm_campaign=cortex-daily&utm_content=caseboard) & [**Whiteboard**](https://gsdmods.com/scripts/cortex-whiteboard?utm_source=github&utm_medium=social&utm_campaign=cortex-daily&utm_content=whiteboard) | Red-string detective corkboards & 28 live drawable boards everyone sees in real time |
+| [**Cortex Computer**](https://gsdmods.com/scripts/cortex-computer?utm_source=github&utm_medium=social&utm_campaign=cortex-daily&utm_content=computer) | Playable in-world desktop computers & synced multi-monitor setups |
+| [**New & Full Catalog →**](https://gsdmods.com/scripts?utm_source=github&utm_medium=social&utm_campaign=cortex-daily&utm_content=catalog) | Zoned Holiday Weather, Synced NYE Fireworks, 3D Police Bumper Grappler, Banking, Vending, HUD & more |
+
+### Save with Bundles (One-Time or All-Access)
+
+- [**Cortex LEO Kit**](https://gsdmods.com/scripts/cortex-leo-kit?utm_source=github&utm_medium=social&utm_campaign=cortex-daily&utm_content=bundle-leo) — Complete unified police stack in one lifetime purchase.
+- [**Cortex Complete**](https://gsdmods.com/scripts/cortex-complete?utm_source=github&utm_medium=social&utm_campaign=cortex-daily&utm_content=bundle-complete) — 21-script Season 1 lifetime collection, zero subscription.
+- [**Cortex Interface Kit**](https://gsdmods.com/scripts/cortex-interface-kit?utm_source=github&utm_medium=social&utm_campaign=cortex-daily&utm_content=bundle-interface) — HUD, Chat, Spawn, Multicharacter & Loading Screen in one design.
+- [**Cortex All-Access**](https://gsdmods.com/scripts/cortex-all-access?utm_source=github&utm_medium=social&utm_campaign=cortex-daily&utm_content=bundle-all-access) — Every current paid script + every new release on day one (monthly or annual).
+
+### Support, Updates & Seasonal Sales
+
+- **Discord:** [discord.gg/gsdmods](https://discord.gg/gsdmods) — setup help, config presets, release pings & holiday sales
+- **Docs:** [gsdmods.com/docs](https://gsdmods.com/docs?utm_source=github&utm_medium=social&utm_campaign=cortex-daily&utm_content=docs) · **Catalog:** [gsdmods.com/scripts](https://gsdmods.com/scripts?utm_source=github&utm_medium=social&utm_campaign=cortex-daily&utm_content=footer-store)
+
+### All Free Cortex Scripts
+
+[`cortex-lib`](https://github.com/IEver3st/cortex-lib) · [`cortex-daily`](https://github.com/IEver3st/cortex-daily) · [`cortex-echo`](https://github.com/IEver3st/cortex-echo) · [`cortex-gunsmith`](https://github.com/IEver3st/cortex-gunsmith) · [`cortex-alpr`](https://github.com/IEver3st/cortex-alpr) · [`cortex-thrusters`](https://github.com/IEver3st/cortex-thrusters) · [`cortex-pause`](https://github.com/IEver3st/cortex-pause) · [`cortex-admin`](https://github.com/IEver3st/cortex-admin-releases) · [`cortex-drone`](https://github.com/IEver3st/cortex-drone) · [`cortex-droneraces`](https://github.com/IEver3st/cortex-droneraces) · [`cortex-megaphone`](https://github.com/IEver3st/cortex-megaphone) · [`cortex-newspaper`](https://github.com/IEver3st/cortex-newspaper) · [`cortex-minigames`](https://github.com/IEver3st/cortex-minigames) · [`cortex-atmrobbery`](https://github.com/IEver3st/cortex-atmrobbery) · [`cortex-vendrobbery`](https://github.com/IEver3st/cortex-vendrobbery) · [Cortex Dispatch (Free)](https://gsdmods.com/scripts/cortex-dispatch?utm_source=github&utm_medium=social&utm_campaign=cortex-daily&utm_content=free-dispatch)
