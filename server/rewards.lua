@@ -52,6 +52,7 @@ function Payout.art(reward, name)
     if type(reward.image) == 'string' then return nil, reward.image end
     local kind = reward.type or reward.kind
     if kind == 'item' or kind == 'weapon' then return name or reward.name, nil end
+    if kind == 'money' then return 'money', nil end
     return nil, nil
 end
 

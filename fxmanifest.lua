@@ -5,7 +5,7 @@ lua54 'yes'
 name 'cortex-daily'
 author 'GSDMODS/CORTEX'
 description 'Daily rewards earned by playing: the reward finds you'
-version '1.0.0'
+version '1.2.0'
 
 dependency 'cortex-lib'
 

@@ -8,7 +8,7 @@ Free. Needs [cortex-lib](../cortex-lib) 4.1.0+ (puts the claim key directly unde
 
 - **Earned by playing.** Minutes count on the server once a minute. Standing still for `afkAfterMinutes` throws those minutes away; passengers count as still. Set `minutesToUnlock = 0` to make the reward ready on join.
 - **It finds you.** When the day unlocks, Daily waits until you are not fighting, aiming, dead, in a menu, in a cutscene, driving fast, answering another prompt or watching a progress bar. Then the run rises with today's coin large in the middle and `Y Claim` under it. Claiming flips the coin and throws confetti in the player's accent colour; milestones get a bigger burst. Reduced motion swaps the coin with no animation. It leaves after `announceSeconds` and comes back after the player's reminder time if still unclaimed.
-- **`/daily`** opens the month: every day of the cycle as a coin with its reward named under it, seven to a row, claimed days in the player's accent. The arrow keys or d-pad move across it, and the day under the cursor reads large on the right with what each bonus track adds. The game is dimmed and blurred behind it and movement is held while it is open. `/daily` again, Cancel (X), Esc or Backspace closes it. It will not open while driving faster than `Display.calmDriverSpeed`. Players can bind a key to it in FiveM's key bindings; `Config.Key` sets a default for new players.
+- **`/daily`** opens the month: every day of the cycle as a coin with its reward named under it, seven to a row, joined by a path that fills in the player's accent up to today. Claimed days keep their picture and gain a check. The arrow keys or d-pad move across it, and the day under the cursor reads large on the right with what each bonus track adds and how far off the next milestone is. The game is dimmed and blurred behind it and movement is held while it is open. `/daily` again, Cancel (X), Esc or Backspace closes it. It will not open while driving faster than `Display.calmDriverSpeed`. Players can bind a key to it in FiveM's key bindings; `Config.Key` sets a default for new players.
 - **Nothing else brings it up.** The run shows when a reward is ready, on the reminder, and on `/daily`. cortex-lib's Look key does not show it. `Y Claim` and `Y Unlock` only exist while the run or the month is on screen.
 - **One day at a time.** If a player earns a day and never claims it, it is paid automatically the next time they earn a day, so nothing earned is lost.
 - **Item photos.** Item and weapon rewards show your inventory's own picture of the item on the coin, with nothing to set up. See [Item photos](#item-photos).
@@ -85,21 +85,28 @@ Config files carry no comments; everything is explained here.
 | `WebhookClaims` | `false` | Also send every claim to the webhook |
 | `Standalone.money` | `nil` | Standalone only: `function(source, account, amount, info) return true end`. `info` has `reason` and `operationId`. Return `true` when paid, `false` to keep it owed; anything else marks it uncertain. Without it, money lines are skipped and logged |
 
-### Seasons (including Winter Run)
+### Seasons
 
-`config/server.lua` ships with the **Winter Run** holiday season (`Dec 14, 2026 – Jan 6, 2027`) pre-configured and ready to enable alongside a curated 21-day schedule in `Rewards.SeasonDays['winter-2026']`. Change `Config.Cycle.mode` from `'loop'` to `'season'` to turn it on:
+The default `loop` runs all year: day 30 pays, and the next claim is day 1 again. Leave it there unless you want an event with dates on it.
+
+`season` swaps the loop for dated runs. List as many as you like, a year ahead if you want:
 
 ```lua
 Config.Cycle = {
     mode = 'season',
     seasons = {
-        { id = 'winter-2026', name = 'Winter Run', starts = '2026-12-14', ends = '2027-01-06' },
+        { id = 'spring-2027', name = 'Spring Run', starts = '2027-03-20', ends = '2027-04-18' },
+        { id = 'summer-2027', name = 'Summer Run', starts = '2027-06-21', ends = '2027-07-20' },
     },
 }
 ```
 
-- **Length and catch-up.** A season runs from `starts` through `ends` (inclusive), or for as many days as its reward list when `ends` is omitted. Winter Run has 21 rewards across a 24-day calendar window (`2026-12-14` to `2027-01-06`), giving players **3 built-in catch-up days** to finish the whole track even if they miss days over the holidays. With `Config.Streak.onMiss = 'hold'` (default) players keep their place when they miss a day, and `Config.BonusBackfill = true` (default) catches up bonus tracks unlocked mid-run.
-- **Display and lifecycle.** Active seasons show their name on the run (`"Winter Run, day 12"`). Give any season its own list with `Rewards.SeasonDays['<id>'] = { ... }`; otherwise it uses `Rewards.Days`. A player who finishes early is done until the next season. Between seasons nothing is earned. An earned day that was never claimed is paid when the next season starts.
+- **Rewards.** Give a season its own list with `Rewards.SeasonDays['<id>'] = { ... }` in `config/rewards.lua`; otherwise it uses `Rewards.Days`.
+- **Length and catch-up.** A season runs from `starts` through `ends` (inclusive), or for as many days as its reward list when `ends` is left out. Make the window longer than the list and players get that many days to spare. With `Config.Streak.onMiss = 'hold'` (default) they keep their place when they miss a day.
+- **On screen.** The run shows the season's name (`"Spring Run, day 12"`).
+- **Between seasons nothing is earned.** Switch back to `loop` when a season ends if the next one is not close. An earned day that was never claimed is paid when the next season starts. A player who finishes early is done until the next season.
+
+**Winter Run** (`winter-2026`, December 14, 2026 to January 6, 2027) ships as a finished example: 21 rewards across 24 days. Copy its list in `Rewards.SeasonDays` as a starting point for your own.
 
 ### config/rewards.lua
 
@@ -124,7 +131,8 @@ An `Item` or `Weapon` reward shows the image your inventory already has for it. 
 | Today's coin, milestone coins, the coins around today while it announces | The photo |
 | Every day in `/daily` | A coin with the photo, the reward's name and the day under it. Milestone days are larger |
 | A cycle with more than five milestones | Milestone coins shrink to 36 px at 1080p and show the icon; the ones that do not fit become tall ticks, nearest upcoming first |
-| Claimed days | The check |
+| Claimed days | The photo on the player's accent with a check badge. Small coins show only the check |
+| Money days | Your inventory's `money` picture, or the money icon when it has none |
 | Mystery days | `?` until the claim; the flip shows the photo of what was won |
 | Bonus track riders and the track coin | Their icon, in the track colour. In `/daily` a day with two tracks carries both, one on each side |
 
@@ -139,7 +147,7 @@ Custom({ label = 'Garage slot', icon = 'house', event = 'my-garages:slot', image
 { reward = Item('armour', 1), image = 'nui://my-resource/images/vest.png' }
 ```
 
-`false` keeps the icon. A link starts with `nui://` or `https://` and is 200 characters at most. Money and custom rewards show their icon unless you give them an image. A mystery day keeps its `?` until it is claimed, then shows what was won. Transparent square PNGs look best.
+`false` keeps the icon. A link starts with `nui://` or `https://` and is 200 characters at most. Money uses the picture of the inventory's `money` item; `image = false` puts its icon back. Custom rewards show their icon unless you give them an image. A mystery day keeps its `?` until it is claimed, then shows what was won. Transparent square PNGs look best.
 
 | Inventory | Status | Image read from |
 | --- | --- | --- |
@@ -341,7 +349,7 @@ Server events (local, `AddEventHandler`): `cortex-daily:claimed(source, payload)
 
 ## Performance
 
-Measured on Qbox test server (`b3258`, 1 player, 500-frame native client profiler): **0.00 ms idle**, **0.02 ms with the `/daily` month grid open**. No client thread runs while the run is hidden. While it is up, a 250 ms check watches the pause menu and progress bar; the month holds controls and reads navigation keys every frame. The NUI is unmounted when hidden. The server ticks once a minute and only for players who can still earn today.
+Measured on Qbox test server (`b3258`, 1 player, 500-frame native client profiler): **0.00 ms idle**, **0.04 ms with the `/daily` month grid open**. No client thread runs while the run is hidden. While it is up, a 250 ms check watches the pause menu and progress bar; the month holds controls and reads navigation keys every frame. The NUI is unmounted when hidden. The server ticks once a minute and only for players who can still earn today.
 
 ---
 
@@ -349,7 +357,7 @@ Measured on Qbox test server (`b3258`, 1 player, 500-frame native client profile
 
 Cortex Daily is free and stays free.
 
-> **Setting up your city for December & New Year's?** Pair free **Cortex Daily** (Winter Run) with our December drops on [**gsdmods.com/scripts**](https://gsdmods.com/scripts?utm_source=github&utm_medium=social&utm_campaign=cortex-daily&utm_content=holiday-hook) — **Cortex Weather** (1-click Holiday Winter snow & 32 spatial zones) and **Cortex Fireworks** (synced NYE countdown & 150-shell Show Director) — or unlock every paid script with [**Cortex All-Access**](https://gsdmods.com/scripts/cortex-all-access?utm_source=github&utm_medium=social&utm_campaign=cortex-daily&utm_content=holiday-all-access).
+> **More for your server:** Browse the full Cortex script catalog on [**gsdmods.com/scripts**](https://gsdmods.com/scripts?utm_source=github&utm_medium=social&utm_campaign=cortex-daily&utm_content=year-round-hook), or get every paid script in one membership with [**Cortex All-Access**](https://gsdmods.com/scripts/cortex-all-access?utm_source=github&utm_medium=social&utm_campaign=cortex-daily&utm_content=year-round-all-access).
 
 ### Standout Paid Scripts
 
@@ -360,7 +368,7 @@ Cortex Daily is free and stays free.
 | [**Cortex Arges**](https://gsdmods.com/scripts/cortex-arges?utm_source=github&utm_medium=social&utm_campaign=cortex-daily&utm_content=arges) | Remote articulated patrol roof spotlights with look-to-aim, car tracking & QR remote |
 | [**Cortex Caseboard**](https://gsdmods.com/scripts/cortex-caseboard?utm_source=github&utm_medium=social&utm_campaign=cortex-daily&utm_content=caseboard) & [**Whiteboard**](https://gsdmods.com/scripts/cortex-whiteboard?utm_source=github&utm_medium=social&utm_campaign=cortex-daily&utm_content=whiteboard) | Red-string detective corkboards & 28 live drawable boards everyone sees in real time |
 | [**Cortex Computer**](https://gsdmods.com/scripts/cortex-computer?utm_source=github&utm_medium=social&utm_campaign=cortex-daily&utm_content=computer) | Playable in-world desktop computers & synced multi-monitor setups |
-| [**New & Full Catalog →**](https://gsdmods.com/scripts?utm_source=github&utm_medium=social&utm_campaign=cortex-daily&utm_content=catalog) | Zoned Holiday Weather, Synced NYE Fireworks, 3D Police Bumper Grappler, Banking, Vending, HUD & more |
+| [**New & Full Catalog →**](https://gsdmods.com/scripts?utm_source=github&utm_medium=social&utm_campaign=cortex-daily&utm_content=catalog) | Zoned Weather, Synced Fireworks, 3D Police Bumper Grappler, Banking, Vending, HUD & more |
 
 ### Save with Bundles (One-Time or All-Access)
 
@@ -369,9 +377,9 @@ Cortex Daily is free and stays free.
 - [**Cortex Interface Kit**](https://gsdmods.com/scripts/cortex-interface-kit?utm_source=github&utm_medium=social&utm_campaign=cortex-daily&utm_content=bundle-interface) — HUD, Chat, Spawn, Multicharacter & Loading Screen in one design.
 - [**Cortex All-Access**](https://gsdmods.com/scripts/cortex-all-access?utm_source=github&utm_medium=social&utm_campaign=cortex-daily&utm_content=bundle-all-access) — Every current paid script + every new release on day one (monthly or annual).
 
-### Support, Updates & Seasonal Sales
+### Support & Updates
 
-- **Discord:** [discord.gg/gsdmods](https://discord.gg/gsdmods) — setup help, config presets, release pings & holiday sales
+- **Discord:** [discord.gg/gsdmods](https://discord.gg/gsdmods): setup help, config presets & release pings
 - **Docs:** [gsdmods.com/docs](https://gsdmods.com/docs?utm_source=github&utm_medium=social&utm_campaign=cortex-daily&utm_content=docs) · **Catalog:** [gsdmods.com/scripts](https://gsdmods.com/scripts?utm_source=github&utm_medium=social&utm_campaign=cortex-daily&utm_content=footer-store)
 
 ### All Free Cortex Scripts

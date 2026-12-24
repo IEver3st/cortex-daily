@@ -44,20 +44,33 @@ local state = {
 
 local settings = { announce = true, remind = tostring(DISPLAY.remindMinutes or 30) }
 
-local function cortex(name, ...)
-    if GetResourceState('cortex-lib') ~= 'started' then return nil end
-    local args = table.pack(...)
-    local results = table.pack(pcall(function()
-        local host = exports['cortex-lib']
-        return host[name](host, table.unpack(args, 1, args.n))
-    end))
-    if not results[1] then return nil end
-    return table.unpack(results, 2, results.n)
+local cortexHost = nil
+
+local function refreshCortexHost()
+    if GetResourceState('cortex-lib') == 'started' then
+        cortexHost = exports['cortex-lib']
+    else
+        cortexHost = nil
+    end
+end
+
+local function cortex(name, a, b, c, d, e, f)
+    if not cortexHost then
+        if GetResourceState('cortex-lib') ~= 'started' then return nil end
+        cortexHost = exports['cortex-lib']
+    end
+    local fn = cortexHost[name]
+    if not fn then return nil end
+    local ok, r1, r2 = pcall(fn, cortexHost, a, b, c, d, e, f)
+    if not ok then
+        cortexHost = nil
+        return nil
+    end
+    return r1, r2
 end
 
 local function keys()
-    local ok, module = pcall(function() return lib.keys end)
-    return ok and type(module) == 'table' and module or nil
+    return type(lib) == 'table' and type(lib.keys) == 'table' and lib.keys or nil
 end
 
 local function nui(message)
@@ -236,6 +249,8 @@ local function ask(seconds)
     syncPrompt()
 end
 
+local noticeFor
+
 local function hide()
     endAsk()
     if state.pinned then
@@ -244,6 +259,11 @@ local function hide()
     end
     state.paused = false
     setMode('hidden', false)
+    local payload = state.heldNotice
+    if payload then
+        state.heldNotice = nil
+        SetTimeout(NOTICE_DELAY_MS, function() noticeFor(payload, true) end)
+    end
 end
 
 local function swallowPause()
@@ -369,6 +389,7 @@ watchVisible = function()
     if state.visibleLoop then return end
     state.visibleLoop = true
     local nextLift = 0
+    local nextProg = 0
     while state.mode ~= 'hidden' do
         local now = GetGameTimer()
         if state.pinned then
@@ -398,8 +419,11 @@ watchVisible = function()
                 nui({ action = 'mode', mode = paused and 'hidden' or state.mode, pinned = state.pinned })
                 if not paused and state.ready and (state.pinned and state.mode == 'open' or state.mode == 'announce') then ask(state.pinned and 120 or 30) end
             end
-            local lift = cortex('isProgressActive') == true and LIFT_PROGRESS or 0
-            if lift ~= state.lift then sendLayout() end
+            if now >= nextProg then
+                nextProg = now + 500
+                local lift = cortex('isProgressActive') == true and LIFT_PROGRESS or 0
+                if lift ~= state.lift then sendLayout() end
+            end
             syncStore()
             if state.pinned and state.mode == 'open' and state.ready and not state.paused and not state.claiming
                 and not asking() and not state.storeTrack then ask(120) end
@@ -442,7 +466,14 @@ local function linesText(lines, wanted)
     return table.concat(parts, ', ')
 end
 
-local function noticeFor(payload)
+local function claimSound(payload)
+    if DISPLAY.claimSound == false then return nil end
+    return payload.milestone and MILESTONE_SOUND or CLAIM_SOUND
+end
+
+noticeFor = function(payload, silent)
+    local sound = claimSound(payload)
+    if silent then sound = false end
     local paid = linesText(payload.lines, function(status) return status == 'paid' end)
     local owed = linesText(payload.lines, function(status) return status == 'owed' end)
     local description = paid
@@ -454,7 +485,7 @@ local function noticeFor(payload)
         type = 'success',
         title = L(payload.milestone and 'notice_title_milestone' or 'notice_title', { day = payload.step }),
         description = description ~= '' and description or nil,
-        sound = DISPLAY.claimSound ~= false and (payload.milestone and MILESTONE_SOUND or CLAIM_SOUND) or nil,
+        sound = sound,
     })
     if owed ~= '' then
         cortex('notify', { sender = SENDER, type = 'warning', description = L('notice_owed', { reward = owed }) })
@@ -494,7 +525,13 @@ local function reveal(payload)
     nui({ action = 'reveal', revealed = {
         step = payload.step, label = payload.label, icon = payload.icon, image = Images.pick(payload.item, payload.art),
     } })
-    SetTimeout(NOTICE_DELAY_MS, function() noticeFor(payload) end)
+    if wasPinned then
+        state.heldNotice = payload
+        local sound = claimSound(payload)
+        if sound then SetTimeout(NOTICE_DELAY_MS, function() PlaySoundFrontend(-1, sound.name, sound.set, true) end) end
+    else
+        SetTimeout(NOTICE_DELAY_MS, function() noticeFor(payload) end)
+    end
     SetTimeout(payload.milestone and REVEAL_MILESTONE_MS or REVEAL_MS, function()
         state.revealing = false
         local held = state.heldView
@@ -542,7 +579,12 @@ end)
 RegisterNetEvent('cortex-daily:refused', function(key, vars)
     state.claiming = false
     if type(key) ~= 'string' or not key:match('^refused_') then return end
-    cortex('notify', { sender = SENDER, type = key == 'refused_room' and 'warning' or 'error', description = L(key, type(vars) == 'table' and vars or nil) })
+    local description = L(key, type(vars) == 'table' and vars or nil)
+    if state.mode == 'open' and state.pinned and not state.paused then
+        nui({ action = 'refused', text = description })
+    else
+        cortex('notify', { sender = SENDER, type = key == 'refused_room' and 'warning' or 'error', description = description })
+    end
     if key == 'refused_room' and state.mode ~= 'hidden' and state.ready then
         SetTimeout(1200, function()
             if state.paused or not state.ready or asking() then return end
@@ -645,7 +687,10 @@ AddEventHandler('cortex-lib:settingChanged', function(key, value, tabId)
 end)
 
 AddEventHandler('onClientResourceStart', function(name)
-    if name == 'cortex-lib' then return registerLib() end
+    if name == 'cortex-lib' then
+        refreshCortexHost()
+        return registerLib()
+    end
     for _, source in ipairs(Images.sources()) do
         if name == source then
             Images.forget()
