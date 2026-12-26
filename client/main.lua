@@ -43,6 +43,34 @@ local state = {
 }
 
 local settings = { announce = true, remind = tostring(DISPLAY.remindMinutes or 30) }
+local lifetime = 0
+
+local function loaded()
+    local player = LocalPlayer.state
+    if player.cortexCharacterSelect or player.cortexCharacterHandoff or player.cortexSpawnPending or player.cortexSpawnSelect then return false end
+    if GetResourceState('qbx_core') == 'started' or GetResourceState('qb-core') == 'started' then
+        return player.isLoggedIn == true
+    end
+    return NetworkIsPlayerActive(PlayerId())
+end
+
+local function later(ms, callback)
+    local generation = lifetime
+    SetTimeout(ms, function()
+        if generation == lifetime then callback() end
+    end)
+end
+
+local function afterLoad(name, handler)
+    RegisterNetEvent(name, function(...)
+        if loaded() then return handler(...) end
+        local generation, args = lifetime, table.pack(...)
+        CreateThread(function()
+            while generation == lifetime and not loaded() do Wait(500) end
+            if generation == lifetime then handler(table.unpack(args, 1, args.n)) end
+        end)
+    end)
+end
 
 local cortexHost = nil
 
@@ -229,11 +257,11 @@ local function endAsk()
 end
 
 local function claim()
-    if state.claiming or not state.ready then return end
+    if state.claiming or not state.ready or not loaded() then return end
     state.claiming = true
     endAsk()
     TriggerServerEvent('cortex-daily:claim')
-    SetTimeout(6000, function() state.claiming = false end)
+    later(6000, function() state.claiming = false end)
 end
 
 local function ask(seconds)
@@ -262,7 +290,7 @@ local function hide()
     local payload = state.heldNotice
     if payload then
         state.heldNotice = nil
-        SetTimeout(NOTICE_DELAY_MS, function() noticeFor(payload, true) end)
+        later(NOTICE_DELAY_MS, function() noticeFor(payload, true) end)
     end
 end
 
@@ -280,7 +308,7 @@ end
 local watchVisible
 
 local function show(mode, pinned)
-    if not state.view then return false end
+    if not state.view or not loaded() then return false end
     if state.mode == 'hidden' then sendLayout() end
     setMode(mode, pinned)
     CreateThread(watchVisible)
@@ -292,7 +320,7 @@ local function scheduleRemind()
     local token = state.remindToken
     local minutes = tonumber(settings.remind)
     if not minutes or minutes <= 0 then return end
-    SetTimeout(minutes * 60000, function()
+    later(minutes * 60000, function()
         if token ~= state.remindToken or not state.ready then return end
         state.wantAnnounce = true
     end)
@@ -305,7 +333,7 @@ local function announce()
     ask(seconds)
     state.announceToken = state.announceToken + 1
     local token = state.announceToken
-    SetTimeout(seconds * 1000, function()
+    later(seconds * 1000, function()
         if token ~= state.announceToken or state.mode ~= 'announce' or state.claiming or state.revealing then return end
         hide()
         scheduleRemind()
@@ -313,10 +341,11 @@ local function announce()
 end
 
 local function calm()
+    if not loaded() or not IsScreenFadedIn() then return false end
     local ped = PlayerPedId()
     local player = PlayerId()
     if ped == 0 or IsEntityDead(ped) or IsPedFatallyInjured(ped) then return false end
-    if IsPauseMenuActive() or IsNuiFocused() or IsScreenFadedOut() or IsScreenFadingOut() then return false end
+    if IsPauseMenuActive() or IsNuiFocused() then return false end
     if IsCutsceneActive() or IsPlayerSwitchInProgress() or not IsPlayerControlOn(player) then return false end
     if IsPedInMeleeCombat(ped) or IsPedShooting(ped) or IsPlayerFreeAiming(player) or IsPedRagdoll(ped) then return false end
     if LocalPlayer.state.cortexPauseOpen then return false end
@@ -358,6 +387,17 @@ local function wantAnnounce()
     watchCalm()
 end
 
+local function suspendForSpawn(bag, _, value)
+    if not value or state.mode == 'hidden' or GetPlayerFromStateBagName(bag) ~= PlayerId() then return end
+    local pending = state.mode == 'announce' and state.ready
+    hide()
+    if pending then later(0, wantAnnounce) end
+end
+
+for _, key in ipairs({ 'cortexCharacterSelect', 'cortexCharacterHandoff', 'cortexSpawnPending', 'cortexSpawnSelect' }) do
+    AddStateBagChangeHandler(key, nil, suspendForSpawn)
+end
+
 local function picture(view)
     if type(view) ~= 'table' or type(view.days) ~= 'table' then return end
     for _, day in ipairs(view.days) do
@@ -388,8 +428,8 @@ end
 watchVisible = function()
     if state.visibleLoop then return end
     state.visibleLoop = true
-    local nextLift = 0
-    local nextProg = 0
+    local start = GetGameTimer()
+    local nextPause, nextPrompt, nextProgress = start, start + 80, start + 160
     while state.mode ~= 'hidden' do
         local now = GetGameTimer()
         if state.pinned then
@@ -406,8 +446,9 @@ watchVisible = function()
                 swallowPause()
             end
         end
-        if now >= nextLift and state.mode ~= 'hidden' then
-            nextLift = now + 250
+        if state.mode == 'hidden' then break end
+        if now >= nextPause then
+            nextPause = now + 250
             local paused = IsPauseMenuActive() or IsEntityDead(PlayerPedId()) or LocalPlayer.state.cortexPauseOpen == true
             if paused and state.pinned and not state.revealing then
                 hide()
@@ -419,14 +460,17 @@ watchVisible = function()
                 nui({ action = 'mode', mode = paused and 'hidden' or state.mode, pinned = state.pinned })
                 if not paused and state.ready and (state.pinned and state.mode == 'open' or state.mode == 'announce') then ask(state.pinned and 120 or 30) end
             end
-            if now >= nextProg then
-                nextProg = now + 500
-                local lift = cortex('isProgressActive') == true and LIFT_PROGRESS or 0
-                if lift ~= state.lift then sendLayout() end
-            end
+        end
+        if now >= nextPrompt then
+            nextPrompt = now + 250
             syncStore()
             if state.pinned and state.mode == 'open' and state.ready and not state.paused and not state.claiming
                 and not asking() and not state.storeTrack then ask(120) end
+        end
+        if now >= nextProgress then
+            nextProgress = now + 500
+            local lift = cortex('isProgressActive') == true and LIFT_PROGRESS or 0
+            if lift ~= state.lift then sendLayout() end
         end
         Wait(state.pinned and 0 or 250)
     end
@@ -441,6 +485,7 @@ end
 
 local function pin()
     if state.mode == 'open' and state.pinned then return hide() end
+    if not loaded() or not IsScreenFadedIn() or not IsPlayerControlOn(PlayerId()) then return end
     if state.revealing or state.claiming or IsPauseMenuActive() or IsEntityDead(PlayerPedId()) then return end
     if LocalPlayer.state.cortexPauseOpen then return end
     if driving() then
@@ -503,7 +548,7 @@ local function celebrate(trackId)
         if not show('open', false) then return end
         state.flashToken = state.flashToken + 1
         local token = state.flashToken
-        SetTimeout(FLASH_MS, function()
+        later(FLASH_MS, function()
             if token ~= state.flashToken or state.mode ~= 'open' or state.pinned or state.revealing then return end
             hide()
             if state.ready then scheduleRemind() end
@@ -511,7 +556,7 @@ local function celebrate(trackId)
     elseif state.mode ~= 'open' then
         return
     end
-    SetTimeout(260, function()
+    later(260, function()
         if state.mode == 'open' then nui({ action = 'celebrate', track = trackId }) end
     end)
 end
@@ -528,11 +573,11 @@ local function reveal(payload)
     if wasPinned then
         state.heldNotice = payload
         local sound = claimSound(payload)
-        if sound then SetTimeout(NOTICE_DELAY_MS, function() PlaySoundFrontend(-1, sound.name, sound.set, true) end) end
+        if sound then later(NOTICE_DELAY_MS, function() PlaySoundFrontend(-1, sound.name, sound.set, true) end) end
     else
-        SetTimeout(NOTICE_DELAY_MS, function() noticeFor(payload) end)
+        later(NOTICE_DELAY_MS, function() noticeFor(payload) end)
     end
-    SetTimeout(payload.milestone and REVEAL_MILESTONE_MS or REVEAL_MS, function()
+    later(payload.milestone and REVEAL_MILESTONE_MS or REVEAL_MS, function()
         state.revealing = false
         local held = state.heldView
         state.heldView = nil
@@ -541,10 +586,17 @@ local function reveal(payload)
             setMode('open', true)
         else
             hide()
-            if held then SetTimeout(240, function() if not state.revealing then applyView(held) end end) end
+            if held then later(240, function() if not state.revealing then applyView(held) end end) end
         end
     end)
 end
+
+RegisterNetEvent('QBCore:Client:OnPlayerUnload', function()
+    lifetime = lifetime + 1
+    state.heldNotice, state.heldView, state.view = nil, nil, nil
+    state.ready, state.wantAnnounce, state.revealing, state.claiming = false, false, false, false
+    hide()
+end)
 
 RegisterNetEvent('cortex-daily:state', function(view)
     if type(view) ~= 'table' then return end
@@ -567,7 +619,7 @@ RegisterNetEvent('cortex-daily:minutes', function(minutes)
     if state.mode ~= 'hidden' then nui({ action = 'view', view = state.view, keepFocus = true }) end
 end)
 
-RegisterNetEvent('cortex-daily:claimed', function(payload)
+afterLoad('cortex-daily:claimed', function(payload)
     if type(payload) ~= 'table' then return end
     if payload.auto then
         noticeFor(payload)
@@ -576,7 +628,7 @@ RegisterNetEvent('cortex-daily:claimed', function(payload)
     reveal(payload)
 end)
 
-RegisterNetEvent('cortex-daily:refused', function(key, vars)
+afterLoad('cortex-daily:refused', function(key, vars)
     state.claiming = false
     if type(key) ~= 'string' or not key:match('^refused_') then return end
     local description = L(key, type(vars) == 'table' and vars or nil)
@@ -586,14 +638,14 @@ RegisterNetEvent('cortex-daily:refused', function(key, vars)
         cortex('notify', { sender = SENDER, type = key == 'refused_room' and 'warning' or 'error', description = description })
     end
     if key == 'refused_room' and state.mode ~= 'hidden' and state.ready then
-        SetTimeout(1200, function()
+        later(1200, function()
             if state.paused or not state.ready or asking() then return end
             if state.mode == 'announce' or state.mode == 'open' and state.pinned then ask(state.pinned and 120 or 15) end
         end)
     end
 end)
 
-RegisterNetEvent('cortex-daily:unlocked', function(payload)
+afterLoad('cortex-daily:unlocked', function(payload)
     if type(payload) ~= 'table' or type(payload.label) ~= 'string' then return end
     local count = math.floor(tonumber(payload.days) or 0)
     local text
@@ -611,7 +663,7 @@ RegisterNetEvent('cortex-daily:unlocked', function(payload)
     if type(payload.track) == 'string' then celebrate(payload.track) end
 end)
 
-RegisterNetEvent('cortex-daily:ending', function(payload)
+afterLoad('cortex-daily:ending', function(payload)
     if type(payload) ~= 'table' or type(payload.label) ~= 'string' then return end
     local count = math.floor(tonumber(payload.days) or 0)
     local text
@@ -625,7 +677,7 @@ RegisterNetEvent('cortex-daily:ending', function(payload)
     cortex('notify', { sender = SENDER, type = 'inform', description = text, duration = 6000 })
 end)
 
-RegisterNetEvent('cortex-daily:owedPaid', function(list)
+afterLoad('cortex-daily:owedPaid', function(list)
     if type(list) ~= 'table' then return end
     local parts = {}
     for _, line in ipairs(list) do parts[#parts + 1] = tostring(line.label or '') end

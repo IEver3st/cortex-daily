@@ -2,6 +2,11 @@
 
 All notable changes to cortex-daily are listed here. Versions follow semantic versioning.
 
+## 1.3.0 (2026-12-26)
+
+### Fixed
+- The daily reward prompt now waits until you finish character selection, spawn, and control your player. Leaving a character clears their pending prompt.
+
 ## 1.2.0 (2026-12-24)
 
 ### Changed
